@@ -200,6 +200,60 @@ python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://downl
 
 Download the multispectral TIFF version of EuroSAT separately and arrange the ten class directories under `dataset/EuroSAT_MS/`. Preserve the channel order documented above. Raw datasets and model checkpoints are not bundled; checkpoints can be recreated by training.
 
+
+## Pretrained checkpoints
+
+All seven trained model checkpoints are available through
+[GitHub Releases v1.0.0](https://github.com/Vaibhav-K2005/EuroSAT-Land-Cover-Mapping/releases/tag/v1.0.0).
+
+The combined download size is 216.81 MiB.
+
+These lightweight checkpoints retain the original model weights
+and evaluation metadata. Optimizer, scheduler and gradient
+scaler states have been removed, reducing storage by 66.64%.
+
+All exported model weights were verified for exact equality
+with the original trained checkpoints.
+
+### Download checkpoints
+
+Run the following from the repository root in PowerShell:
+
+```powershell
+$base = "https://github.com/Vaibhav-K2005/EuroSAT-Land-Cover-Mapping/releases/download/v1.0.0"
+
+$experiments = @(
+    "baseline_cnn_rgb",
+    "baseline_cnn_all",
+    "resnet18_rgb",
+    "resnet18_rgb_nir",
+    "resnet18_rgb_nir_swir",
+    "resnet18_surface_bands",
+    "resnet18_all"
+)
+
+foreach ($experiment in $experiments) {
+    New-Item -ItemType Directory -Force "models/$experiment" | Out-Null
+    Invoke-WebRequest -Uri "$base/$experiment.pth" `
+        -OutFile "models/$experiment/best_model.pth"
+}
+```
+
+After installing dependencies and preparing the EuroSAT dataset,
+evaluate the downloaded checkpoints:
+
+```powershell
+python src/evaluate_experiments.py
+python src/compare_experiments.py
+python src/plot_comparison.py
+```
+
+These checkpoints are intended for inference and evaluation,
+not resuming optimizer training.
+
+For training from scratch using `bash run_all.sh`, use a
+separate fresh clone without downloaded checkpoints.
+
 ## One-command reproduction
 
 After installing the dependencies and downloading the
