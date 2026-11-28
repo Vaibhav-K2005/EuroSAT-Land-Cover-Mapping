@@ -1,0 +1,17 @@
+{
+    "experiment": "resnet18_surface_bands",
+    "architecture": "resnet18",
+    "bands": "surface_bands",
+    "input_channels": 10,
+    "best_epoch": 28,
+    "validation_accuracy": 0.9849382716049383,
+    "validation_macro_f1": 0.9842828662133197,
+    "test_accuracy": 0.9874074074074074,
+    "test_macro_f1": 0.9871159628314874,
+    "test_weighted_f1": 0.987417847599143,
+    "test_images": 4050,
+    "correct_predictions": 3999,
+    "incorrect_predictions": 51,
+    "inference_ms_per_image": 0.8441753580305369,
+    "parameters": 11177994
+}

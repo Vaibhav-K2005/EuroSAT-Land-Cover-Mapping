@@ -1,0 +1,17 @@
+{
+    "experiment": "resnet18_rgb_nir_swir",
+    "architecture": "resnet18",
+    "bands": "rgb_nir_swir",
+    "input_channels": 6,
+    "best_epoch": 30,
+    "validation_accuracy": 0.9859259259259259,
+    "validation_macro_f1": 0.9852626917397522,
+    "test_accuracy": 0.9849382716049383,
+    "test_macro_f1": 0.9843716066545163,
+    "test_weighted_f1": 0.9849519614902701,
+    "test_images": 4050,
+    "correct_predictions": 3989,
+    "incorrect_predictions": 61,
+    "inference_ms_per_image": 0.8033767654409597,
+    "parameters": 11175690
+}

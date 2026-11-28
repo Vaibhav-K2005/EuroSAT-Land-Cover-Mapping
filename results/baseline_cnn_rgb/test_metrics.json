@@ -1,0 +1,17 @@
+{
+    "experiment": "baseline_cnn_rgb",
+    "architecture": "baseline_cnn",
+    "bands": "rgb",
+    "input_channels": 3,
+    "best_epoch": 28,
+    "validation_accuracy": 0.9567901234567902,
+    "validation_macro_f1": 0.9550668442799981,
+    "test_accuracy": 0.9577777777777777,
+    "test_macro_f1": 0.9569005024280346,
+    "test_weighted_f1": 0.9576048860223262,
+    "test_images": 4050,
+    "correct_predictions": 3879,
+    "incorrect_predictions": 171,
+    "inference_ms_per_image": 0.48091303704113897,
+    "parameters": 423082
+}

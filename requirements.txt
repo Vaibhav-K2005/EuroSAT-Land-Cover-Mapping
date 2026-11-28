@@ -1,0 +1,25 @@
+
+# EuroSAT Land-Cover Mapping
+# Python 3.10
+# Install PyTorch and torchvision separately (see README).
+
+# Numerical computing and data processing
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3
+
+# Machine learning and evaluation
+scikit-learn==1.7.2
+
+# Visualization
+matplotlib==3.10.9
+seaborn==0.13.2
+
+# Satellite imagery and image processing
+rasterio==1.4.4
+tifffile==2025.5.10
+Pillow==12.3.0
+
+# Utilities
+tqdm==4.70.1
+requests==2.34.2

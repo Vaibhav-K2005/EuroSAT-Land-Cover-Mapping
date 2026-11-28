@@ -1,0 +1,9 @@
+{
+    "model": "resnet18_all",
+    "split": "val",
+    "validation_images": 4050,
+    "baseline_accuracy": 0.9851851851851852,
+    "baseline_macro_f1": 0.984334752578952,
+    "repeats": 5,
+    "seed": 42
+}

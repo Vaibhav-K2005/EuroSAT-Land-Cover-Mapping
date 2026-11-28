@@ -1,0 +1,17 @@
+{
+    "experiment": "baseline_cnn_all",
+    "architecture": "baseline_cnn",
+    "bands": "all",
+    "input_channels": 13,
+    "best_epoch": 30,
+    "validation_accuracy": 0.9837037037037037,
+    "validation_macro_f1": 0.9829510578822077,
+    "test_accuracy": 0.9841975308641975,
+    "test_macro_f1": 0.9837362091405739,
+    "test_weighted_f1": 0.9841982426081988,
+    "test_images": 4050,
+    "correct_predictions": 3986,
+    "incorrect_predictions": 64,
+    "inference_ms_per_image": 0.3212949382730495,
+    "parameters": 425962
+}

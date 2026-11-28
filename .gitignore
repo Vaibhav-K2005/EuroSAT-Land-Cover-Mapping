@@ -1,0 +1,71 @@
+
+# ==========================================
+# Python virtual environments
+# ==========================================
+.venv/
+venv/
+env/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# ==========================================
+# IDE and operating system files
+# ==========================================
+.vscode/
+.idea/
+.zed/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# ==========================================
+# Raw datasets
+# ==========================================
+dataset/EuroSAT_MS/
+dataset/sentinel2/raw/
+dataset/sentinel2/processed/
+
+# Downloaded archives
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# ==========================================
+# Trained model checkpoints
+# ==========================================
+models/
+*.pth
+*.pt
+*.ckpt
+*.onnx
+
+# ==========================================
+# Temporary experiments
+# ==========================================
+results/smoke_test*/
+results/*smoke_test*/
+results/*smoke*/
+
+# ==========================================
+# Credentials and environment variables
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ==========================================
+# Temporary files and logs
+# ==========================================
+*.log
+*.tmp
+*.bak
