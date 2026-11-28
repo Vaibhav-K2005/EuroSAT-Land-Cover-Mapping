@@ -86,6 +86,36 @@ Inference measurements are batched FP32 forward-pass times on an RTX 4060 Laptop
 
 The 10-band model achieved the highest observed test accuracy, with 3,999 correct predictions out of 4,050. The CNN reduced its error count from 171 to 64 with multispectral inputs (62.57% relative reduction). The 10-band ResNet reduced errors from 84 to 51 relative to RGB (39.29%). The small difference between 10 and 13 bands does not establish statistical superiority across training runs.
 
+## Hardware and computational cost
+
+- Laptop: HP Omen Transcend 14
+- CPU: Intel Core Ultra 7 155H
+- GPU: NVIDIA RTX 4060 Laptop GPU (8 GB VRAM)
+- RAM: 16 GB
+- Operating system: Windows 11
+- Python: 3.10.11
+- PyTorch: 2.6.0+cu124
+- CUDA: 12.4
+- Random seed: 42
+- Batch size: 64
+- Maximum epochs: 30
+
+| Experiment | Training epoch time (min) |
+|---|---:|
+| CNN RGB | 19.50 |
+| CNN All | 20.28 |
+| ResNet18 RGB | 28.50 |
+| ResNet18 RGB+NIR | 22.48 |
+| ResNet18 RGB+NIR+SWIR | 29.90 |
+| ResNet18 Surface | 25.07 |
+| ResNet18 All | 23.55 |
+| Total | 169.28 |
+
+Total measured epoch time was approximately 2.82 hours,
+excluding dataset preparation and separate evaluation.
+
+Source: results/comparison/experiment_comparison.csv
+
 ## Band importance
 
 Permutation analysis on the validation split uses the full 13-band ResNet18. Each band is independently shuffled across images, preserving its internal spatial structure while disrupting correspondence with other channels. Five repetitions per band give 65 perturbation evaluations.
@@ -170,6 +200,36 @@ python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://downl
 
 Download the multispectral TIFF version of EuroSAT separately and arrange the ten class directories under `dataset/EuroSAT_MS/`. Preserve the channel order documented above. Raw datasets and model checkpoints are not bundled; checkpoints can be recreated by training.
 
+## One-command reproduction
+
+After installing the dependencies and downloading the
+multispectral EuroSAT dataset, run the following command
+from a fresh clone:
+
+```bash
+bash run_all.sh
+```
+
+The script regenerates dataset splits, training normalization,
+trains all seven model configurations, evaluates the checkpoints,
+generates the main comparison table and figures, and performs
+failure analysis.
+
+Main output:
+`results/comparison/experiment_comparison.csv`
+
+Execution logs are saved in `reproduction_logs/`.
+
+All benchmark experiments use random seed 42.
+The seed is explicitly printed during reproduction.
+
+The script supports Windows virtual environments through WSL
+and native Linux Python environments.
+
+Run in a fresh clone to avoid overwriting existing checkpoints.
+Fixed seeds do not guarantee bitwise-identical CUDA results.
+Full second-machine reproduction verification is pending.
+
 ## Reproducing experiments
 
 Use the supplied split manifests and normalization statistics for the original benchmark. To regenerate them if needed:
@@ -220,6 +280,42 @@ python src/compare_sentinel2_overlap.py
 
 Run reproduction commands in a separate working copy if preserving existing checkpoints and results. Exact metrics and timing can vary across hardware and training runs.
 
+## Changes from the original proposal
+
+The original proposal planned three-seed experiments,
+paired bootstrap intervals, negative controls and
+band-group removal experiments.
+
+The implemented study differs in the following ways:
+
+- The planned 70/10/20 split was replaced by a fixed
+  70/15/15 stratified split.
+- Each configuration was trained once using seed 42
+  instead of three independent seeds.
+- Progressive spectral addition was used alongside
+  atmospheric-band removal.
+- The pretrained benchmark reproduction, noise-channel
+  control and several planned negative controls were
+  not completed.
+- Paired bootstrap intervals and seed-variance analysis
+  have not yet been completed.
+- A custom lightweight CNN was added as a baseline.
+- Individual spectral-band permutation importance
+  was implemented.
+- Punjab mapping was extended to five spectral
+  configurations and overlapping spatial inference.
+- Local reference-map agreement was not evaluated.
+
+The original hypothesis thresholds have not been changed.
+The observed RGB-to-13-band macro-F1 improvement is
+consistent with the proposed small aggregate gain,
+but statistical resolution across seeds is unavailable.
+
+The original research gates were only partially completed.
+The findings are therefore reported as single-seed
+empirical observations rather than statistically
+confirmed spectral effects.
+
 ## Limitations and future work
 
 - Random stratified splits do not guarantee geographically independent samples.
@@ -236,3 +332,35 @@ Run reproduction commands in a separate working copy if preserving existing chec
 - [Copernicus Sentinel-2 mission](https://sentinels.copernicus.eu/web/sentinel/missions/sentinel-2).
 
 Third-party datasets and imagery remain subject to their respective terms. No project-wide open-source license is asserted here.
+
+
+## Credits and acknowledgements
+
+- EuroSAT dataset and benchmark:
+  https://github.com/phelber/EuroSAT
+- EuroSAT dataset record:
+  https://doi.org/10.5281/zenodo.7711810
+- ResNet architecture: He et al., CVPR 2016.
+- ResNet18 implementation: PyTorch torchvision.
+  https://github.com/pytorch/vision
+- Sentinel-2 imagery: Copernicus Sentinel-2 mission.
+- Supporting libraries: PyTorch, NumPy, pandas,
+  scikit-learn, Rasterio, Matplotlib and Seaborn.
+
+ResNet18 models were trained from scratch.
+No pretrained model checkpoints were used.
+
+## AI assistance declaration
+
+OpenAI ChatGPT was used for experimental planning,
+code generation, implementation guidance, debugging,
+data analysis, interpretation and documentation.
+
+AI-generated code and suggestions were incorporated
+into the project. The reported numerical results
+were obtained from executed experiments rather than
+generated by an AI language model.
+
+The team is responsible for verifying the implementation,
+reported results and scientific conclusions.
+
