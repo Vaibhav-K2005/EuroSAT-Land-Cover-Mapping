@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -euo pipefail
@@ -53,6 +52,14 @@ LOG_FILE="reproduction_logs/run_$(date +%Y%m%d_%H%M%S).log"
 # Save all subsequent output to the terminal and log file.
 exec > >(tee -a "$LOG_FILE") 2>&1
 
+# Preserve published results before regenerating them in this clone.
+# The proposal runner requires its experiment directories to be absent.
+if [ -d results ]; then
+    BACKUP_DIR=$(mktemp -d reproduction_logs/published_results_XXXXXX)
+    mv results "$BACKUP_DIR/results"
+    echo "Published results preserved at: $BACKUP_DIR/results"
+fi
+
 START_TIME=$(date +%s)
 
 echo "========================================"
@@ -77,32 +84,48 @@ print('Device:', torch.cuda.get_device_name(0)
 "
 
 echo ""
-echo "[1/7] Creating dataset splits"
+echo "[1/11] Creating dataset splits"
 "$PYTHON" src/split_dataset.py
 
 echo ""
-echo "[2/7] Computing training normalization"
+echo "[2/11] Computing training normalization"
 "$PYTHON" src/compute_normalization.py
 
 echo ""
-echo "[3/7] Training all seven models"
+echo "[3/11] Training original seven models"
 "$PYTHON" src/run_experiments.py
 
 echo ""
-echo "[4/7] Evaluating all seven models"
+echo "[4/11] Training additional three models"
+"$PYTHON" src/run_proposal_experiments.py
+
+echo ""
+echo "[5/11] Evaluating all ten models"
 "$PYTHON" src/evaluate_experiments.py
 
 echo ""
-echo "[5/7] Generating main results table"
+echo "[6/11] Generating main results table"
 "$PYTHON" src/compare_experiments.py
 
 echo ""
-echo "[6/7] Generating comparison figures"
+echo "[7/11] Generating comparison figures"
 "$PYTHON" src/plot_comparison.py
 
 echo ""
-echo "[7/7] Performing failure analysis"
+echo "[8/11] Computing baseline controls"
+"$PYTHON" src/baseline_controls.py
+
+echo ""
+echo "[9/11] Performing statistical analysis"
+"$PYTHON" src/statistical_analysis.py
+
+echo ""
+echo "[10/11] Performing failure analysis"
 "$PYTHON" src/error_analysis.py
+
+echo ""
+echo "[11/11] Computing spectral permutation importance"
+"$PYTHON" src/band_importance.py
 
 END_TIME=$(date +%s)
 ELAPSED=$((END_TIME - START_TIME))

@@ -1,0 +1,17 @@
+{
+    "experiment": "resnet18_rgb_noise",
+    "architecture": "resnet18",
+    "bands": "rgb_noise",
+    "input_channels": 13,
+    "best_epoch": 30,
+    "validation_accuracy": 0.9790123456790123,
+    "validation_macro_f1": 0.9784471645718493,
+    "test_accuracy": 0.9767901234567902,
+    "test_macro_f1": 0.9758632530540214,
+    "test_weighted_f1": 0.9767667910350465,
+    "test_images": 4050,
+    "correct_predictions": 3956,
+    "incorrect_predictions": 94,
+    "inference_ms_per_image": 0.7943954814820448,
+    "parameters": 11179722
+}

@@ -13,7 +13,11 @@ import torch.nn as nn
 from sklearn.metrics import f1_score
 from tqdm import tqdm
 
-from dataset import BAND_CONFIGS, get_dataloaders
+from dataset import (
+    BAND_CONFIGS,
+    get_dataloaders,
+    get_input_channels
+)
 from model_factory import build_model, ARCHITECTURES
 
 
@@ -318,9 +322,7 @@ def main():
         parents=True, exist_ok=True
     )
 
-    in_channels = len(
-        BAND_CONFIGS[args.bands]
-    )
+    in_channels = get_input_channels(args.bands)
 
     train_loader, val_loader, _ = get_dataloaders(
         bands=args.bands,

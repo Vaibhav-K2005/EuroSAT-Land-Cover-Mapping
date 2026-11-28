@@ -11,7 +11,10 @@ EXPERIMENTS = [
     "resnet18_rgb_nir",
     "resnet18_rgb_nir_swir",
     "resnet18_surface_bands",
-    "resnet18_all"
+    "resnet18_all",
+    "resnet18_no_re_nir",
+    "resnet18_no_swir",
+    "resnet18_rgb_noise"
 ]
 
 OUTPUT_DIR = ROOT / "models" / "release"

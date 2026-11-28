@@ -2,7 +2,7 @@
 
 Multispectral satellite image classification, spectral band ablation and qualitative geographical transfer using EuroSAT and Sentinel-2 imagery over Ludhiana, Punjab, India.
 
-**98.74% test accuracy · 0.9871 macro F1 · 27,000 images · 7 trained configurations**
+**98.74% test accuracy · 0.9871 macro F1 · 27,000 images · 10 trained configurations**
 
 Computer Vision Open Challenge — P56 | Thapar Institute of Engineering & Technology
 
@@ -42,8 +42,13 @@ The multispectral channel order used by this implementation is B01, B02, B03, B0
 | RGB + NIR + SWIR | 6 | RGB + B08, B11, B12 |
 | Surface-sensitive subset | 10 | B02–B08, B11, B12, B8A |
 | All | 13 | All channels |
+| No RE/NIR | 8 | B01–B04, B09–B12 |
+| No SWIR | 11 | All except B11, B12 |
+| RGB + Noise | 13 | RGB + 10 synthetic Gaussian noise channels |
 
 The surface-sensitive subset excludes coastal aerosol, water vapour and cirrus bands (B01, B09, B10). Its name describes band selection, not atmospheric correction or Level-2A surface reflectance.
+
+The noise control uses independent standard-normal channels, resampled on training access and fixed per sample for validation and test. Its 13 input channels match the full-band model parameter count; only three are real spectral bands.
 
 ## Methodology
 
@@ -75,6 +80,9 @@ Training uses cross-entropy loss, AdamW (initial learning rate 0.001, weight dec
 | ResNet18 RGB+NIR+SWIR | 6 | 98.4938 | 0.984372 | 0.984952 | 11,175,690 | 0.8034 | 30 |
 | **ResNet18 Surface** | **10** | **98.7407** | **0.987116** | **0.987418** | 11,177,994 | 0.8442 | 28 |
 | ResNet18 All | 13 | 98.6173 | 0.985863 | 0.986180 | 11,179,722 | 0.8631 | 30 |
+| ResNet18 No RE/NIR | 8 | 98.1728 | 0.981262 | 0.981734 | 11,176,842 | 0.7690 | 27 |
+| ResNet18 No SWIR | 11 | 98.7160 | 0.986741 | 0.987173 | 11,178,570 | 0.7890 | 30 |
+| ResNet18 RGB+Noise | 13 | 97.6790 | 0.975863 | 0.976767 | 11,179,722 | 0.7944 | 30 |
 
 Inference measurements are batched FP32 forward-pass times on an RTX 4060 Laptop GPU, excluding preprocessing and data transfer. They are not end-to-end single-image latency measurements.
 
@@ -109,12 +117,42 @@ The 10-band model achieved the highest observed test accuracy, with 3,999 correc
 | ResNet18 RGB+NIR+SWIR | 29.90 |
 | ResNet18 Surface | 25.07 |
 | ResNet18 All | 23.55 |
-| Total | 169.28 |
+| ResNet18 No RE/NIR | 26.45 |
+| ResNet18 No SWIR | 32.38 |
+| ResNet18 RGB+Noise | 35.09 |
+| Total | 263.21 |
 
-Total measured epoch time was approximately 2.82 hours,
+Total measured epoch time was approximately 4.39 hours,
 excluding dataset preparation and separate evaluation.
 
 Source: results/comparison/experiment_comparison.csv
+
+## Baseline controls and statistical analysis
+
+| Control | Test accuracy (%) | Macro F1 | Weighted F1 |
+|---|---:|---:|---:|
+| Majority class | 11.1111 | 0.020000 | 0.022222 |
+| Random Forest (13 band means, 200 trees) | 82.9383 | 0.819401 | 0.824138 |
+
+Results: `results/baseline_controls/baseline_summary.csv`.
+
+Paired bootstrap analysis uses 1,000 resamples of the same held-out test patches (seed 42). Differences are macro F1 percentage points (pp), with percentile 95% intervals.
+
+| Comparison (first minus second) | Difference (pp) | 95% interval (pp) |
+|---|---:|---:|
+| All − RGB | +0.7217 | [0.2392, 1.2182] |
+| No RE/NIR − All | −0.4601 | [−0.8643, −0.0725] |
+| No SWIR − All | +0.0878 | [−0.2528, 0.4638] |
+| Surface − All | +0.1253 | [−0.2135, 0.4584] |
+| RGB+Noise − RGB | −0.2783 | [−0.7613, 0.2094] |
+| RGB+NIR − RGB | +0.0775 | [−0.4165, 0.5725] |
+| RGB+NIR+SWIR − RGB+NIR | +0.4951 | [0.0341, 0.9436] |
+
+![Paired bootstrap intervals](results/statistical_analysis/bootstrap_confidence_intervals.png)
+
+The largest RGB-to-All class gains were Pasture (+1.6991 pp), HerbaceousVegetation (+1.3185 pp) and River (+1.0695 pp), accounting for 56.63% of positive gains. The full-band model made 56 errors versus 94 for RGB+Noise at identical parameter counts; a direct paired interval for that contrast was not computed.
+
+These intervals quantify test-patch sampling uncertainty for fixed trained models, not variability across training seeds. Spatial dependence may affect coverage; intervals are not adjusted for multiple comparisons. Analysis was implemented after initial test results were inspected. No equivalence or multi-seed significance is established.
 
 ## Band importance
 
@@ -140,7 +178,7 @@ These values measure reliance of one trained model under artificial perturbation
 | Surface-sensitive | 58 | 25 | 33 |
 | All | 63 | 35 | 28 |
 
-Nine test images were misclassified by all five ResNet models. The full-band model made 20 errors with confidence at least 90%. AnnualCrop and PermanentCrop were prominent confusion pairs.
+The detailed paired failure analysis covers the original five ResNet configurations, not the three additional arms. Nine test images were misclassified by all five of those models. The full-band model made 20 errors with confidence at least 90%. AnnualCrop and PermanentCrop were prominent confusion pairs.
 
 ![Paired model comparison](results/error_analysis/paired_model_comparison.png)
 
@@ -150,7 +188,7 @@ Nine test images were misclassified by all five ResNet models. The full-band mod
 
 A Sentinel-2 Level-1C scene dated 18 October 2026 covers approximately 22.38 × 18.71 km of Ludhiana and surrounding agricultural areas, including the Sutlej river. The aligned 13-band raster is 2226 × 1871 pixels in UTM zone 43N (EPSG:32643), with approximately 10 m pixel spacing. Reflectance values are scaled by 10,000 to approximate the EuroSAT input scale before training-statistic normalization.
 
-The five ResNet configurations are applied using 64 × 64 patches. Non-overlapping inference produces 924 valid patch predictions. Overlapping inference uses stride 16 and probability averaging, producing 15,780 classified output cells per model at approximately 160 m spacing. The underlying classification context remains approximately 640 m; this is not pixel-level segmentation.
+The original five ResNet configurations are applied using 64 × 64 patches. Non-overlapping inference produces 924 valid patch predictions. Overlapping inference uses stride 16 and probability averaging, producing 15,780 classified output cells per model at approximately 160 m spacing. The underlying classification context remains approximately 640 m; this is not pixel-level segmentation.
 
 ![Ludhiana land-cover map](results/sentinel2/resnet18_rgb_nir_swir_stride16/land_cover_comparison.png)
 
@@ -172,6 +210,7 @@ EuroSAT-Land-Cover-Mapping/
 │   └── sentinel2/           # Local raw and processed imagery
 ├── models/                 # Local checkpoints (not committed)
 ├── results/                # Metrics, figures and prediction outputs
+├── run_all.sh               # Benchmark reproduction
 ├── check_setup.py
 ├── requirements.txt
 └── README.md
@@ -201,12 +240,12 @@ python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://downl
 Download the multispectral TIFF version of EuroSAT separately and arrange the ten class directories under `dataset/EuroSAT_MS/`. Preserve the channel order documented above. Raw datasets and model checkpoints are not bundled; checkpoints can be recreated by training.
 
 
-## Pretrained checkpoints
+## Trained project checkpoints
 
-All seven trained model checkpoints are available through
+The ten trained model checkpoints are intended for distribution through
 [GitHub Releases v1.0.0](https://github.com/Vaibhav-K2005/EuroSAT-Land-Cover-Mapping/releases/tag/v1.0.0).
 
-The combined download size is 216.81 MiB.
+The combined exported size is 344.97 MiB. Verify that all ten assets are present in the release before downloading.
 
 These lightweight checkpoints retain the original model weights
 and evaluation metadata. Optimizer, scheduler and gradient
@@ -217,7 +256,7 @@ with the original trained checkpoints.
 
 ### Download checkpoints
 
-Run the following from the repository root in PowerShell:
+Run the following from a fresh evaluation clone in PowerShell (do not overwrite original training checkpoints):
 
 ```powershell
 $base = "https://github.com/Vaibhav-K2005/EuroSAT-Land-Cover-Mapping/releases/download/v1.0.0"
@@ -229,7 +268,10 @@ $experiments = @(
     "resnet18_rgb_nir",
     "resnet18_rgb_nir_swir",
     "resnet18_surface_bands",
-    "resnet18_all"
+    "resnet18_all",
+    "resnet18_no_re_nir",
+    "resnet18_no_swir",
+    "resnet18_rgb_noise"
 )
 
 foreach ($experiment in $experiments) {
@@ -265,9 +307,10 @@ bash run_all.sh
 ```
 
 The script regenerates dataset splits, training normalization,
-trains all seven model configurations, evaluates the checkpoints,
-generates the main comparison table and figures, and performs
-failure analysis.
+trains all ten model configurations, evaluates the checkpoints,
+generates the main comparison table and figures, runs baseline controls,
+paired bootstrap analysis, original-subset failure analysis and permutation importance.
+Published results are backed up before regeneration. Regional mapping is a separate workflow.
 
 Main output:
 `results/comparison/experiment_comparison.csv`
@@ -294,7 +337,7 @@ python src/compute_normalization.py
 python src/test_dataloader.py
 ```
 
-Train the seven configurations:
+Train the ten configurations:
 
 ```powershell
 python src/train.py --architecture baseline_cnn --bands rgb
@@ -304,6 +347,9 @@ python src/train.py --architecture resnet18 --bands rgb_nir
 python src/train.py --architecture resnet18 --bands rgb_nir_swir
 python src/train.py --architecture resnet18 --bands surface_bands
 python src/train.py --architecture resnet18 --bands all
+python src/train.py --architecture resnet18 --bands no_re_nir
+python src/train.py --architecture resnet18 --bands no_swir
+python src/train.py --architecture resnet18 --bands rgb_noise
 ```
 
 Evaluate the saved checkpoints and generate analyses:
@@ -312,6 +358,8 @@ Evaluate the saved checkpoints and generate analyses:
 python src/evaluate_experiments.py
 python src/compare_experiments.py
 python src/plot_comparison.py
+python src/baseline_controls.py
+python src/statistical_analysis.py
 python src/band_importance.py
 python src/error_analysis.py
 ```
@@ -336,39 +384,24 @@ Run reproduction commands in a separate working copy if preserving existing chec
 
 ## Changes from the original proposal
 
-The original proposal planned three-seed experiments,
-paired bootstrap intervals, negative controls and
-band-group removal experiments.
+- The planned 70/10/20 split was replaced by a fixed 70/15/15 stratified split.
+- Each configuration was trained once with seed 42 rather than three independent seeds.
+- Core arms A, B, C, D, E and G were implemented, including band-group removals and RGB+Noise. Progressive RGB+NIR and RGB+NIR+SWIR were added; the optional full red-edge/NIR addition arm was not run.
+- Evaluation noise is fixed per sample rather than resampled on every access as originally proposed.
+- Majority-class and Random Forest controls and paired bootstrap intervals were completed. The pretrained benchmark reproduction, multi-seed variance analysis and remaining planned controls (including label permutation, channel-swap and learning-rate sensitivity checks) were not completed.
+- A custom lightweight CNN, individual band permutation importance and comparative failure analysis were added.
+- Punjab mapping was extended to five configurations and overlapping inference. Local reference-map agreement was not evaluated.
 
-The implemented study differs in the following ways:
+The original research gates were only partially completed. The original hypothesis thresholds are retained; no hypothesis is declared statistically resolved under the proposal's combined seed-variance and bootstrap rule.
 
-- The planned 70/10/20 split was replaced by a fixed
-  70/15/15 stratified split.
-- Each configuration was trained once using seed 42
-  instead of three independent seeds.
-- Progressive spectral addition was used alongside
-  atmospheric-band removal.
-- The pretrained benchmark reproduction, noise-channel
-  control and several planned negative controls were
-  not completed.
-- Paired bootstrap intervals and seed-variance analysis
-  have not yet been completed.
-- A custom lightweight CNN was added as a baseline.
-- Individual spectral-band permutation importance
-  was implemented.
-- Punjab mapping was extended to five spectral
-  configurations and overlapping spatial inference.
-- Local reference-map agreement was not evaluated.
-
-The original hypothesis thresholds have not been changed.
-The observed RGB-to-13-band macro-F1 improvement is
-consistent with the proposed small aggregate gain,
-but statistical resolution across seeds is unavailable.
-
-The original research gates were only partially completed.
-The findings are therefore reported as single-seed
-empirical observations rather than statistically
-confirmed spectral effects.
+| Hypothesis | Observed result | Assessment |
+|---|---|---|
+| H1: small aggregate spectral gain | +0.7217 pp, within 0–2 pp | Unresolved without seed variance |
+| H2: concentrated gains | Top three share 56.63%; largest vegetation gain 1.6991 pp, below 2 pp | Not supported by observed criteria; seed null unavailable |
+| H3: preferential vegetation loss after RE/NIR removal | Vegetation −0.7392 pp; other classes −0.2741 pp; difference −0.4651 pp, short of −1 pp | Not supported by observed criterion |
+| H4: SWIR removal effect smaller than RE/NIR removal and below 1 pp | +0.0878 vs −0.4601 pp | Numerical criterion met; unresolved |
+| H5: atmospheric removal within seed variation | +0.1253 pp | Unresolved |
+| H6: noise control within RGB seed variation | −0.2783 pp | Unresolved |
 
 ## Limitations and future work
 
@@ -409,6 +442,8 @@ No pretrained model checkpoints were used.
 OpenAI ChatGPT was used for experimental planning,
 code generation, implementation guidance, debugging,
 data analysis, interpretation and documentation.
+
+Zed AI was also used for code review and implementation assistance.
 
 AI-generated code and suggestions were incorporated
 into the project. The reported numerical results

@@ -35,8 +35,21 @@ BAND_CONFIGS = {
         6, 7, 10, 11, 12
     ],
 
-    "all": list(range(13))
+    "all": list(range(13)),
+
+    "no_re_nir": [0, 1, 2, 3, 8, 9, 10, 11],
+
+    "no_swir": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12],
+
+    "rgb_noise": [3, 2, 1]
 }
+
+
+def get_input_channels(bands):
+    if bands == "rgb_noise":
+        return 13
+
+    return len(BAND_CONFIGS[bands])
 
 
 class EuroSATDataset(Dataset):
@@ -59,6 +72,8 @@ class EuroSATDataset(Dataset):
         )
 
         self.band_indices = BAND_CONFIGS[bands]
+        self.bands = bands
+        self.split = split
 
         self.augment = augment and split == "train"
 
@@ -131,8 +146,48 @@ class EuroSATDataset(Dataset):
                 dims=[1, 2]
             )
 
-        return image.contiguous(), label
+        # Synthetic noise control experiment
+        if self.bands == "rgb_noise":
 
+            noise_shape = (
+                10,
+                image.shape[1],
+                image.shape[2]
+            )
+
+            if self.split == "train":
+
+                # Generate fresh noise on every access
+                noise = torch.randn(
+                    noise_shape,
+                    dtype=image.dtype
+                )
+
+            else:
+
+                # Reproducible validation and test noise
+                split_seed = {
+                    "val": 1000000,
+                    "test": 2000000
+                }[self.split]
+
+                generator = torch.Generator()
+                generator.manual_seed(
+                    split_seed + int(index)
+                )
+
+                noise = torch.randn(
+                    noise_shape,
+                    generator=generator,
+                    dtype=image.dtype
+                )
+
+            image = torch.cat(
+                [image, noise],
+                dim=0
+            )
+
+        return image.contiguous(), label
 
 def get_dataloaders(
     bands="all",

@@ -20,10 +20,15 @@ LABELS = {
     "resnet18_rgb_nir": "ResNet RGB+NIR",
     "resnet18_rgb_nir_swir": "ResNet RGB+NIR+SWIR",
     "resnet18_surface_bands": "ResNet 10 Bands",
-    "resnet18_all": "ResNet 13 Bands"
+    "resnet18_all": "ResNet 13 Bands",
+    "resnet18_no_re_nir": "ResNet No RE/NIR",
+    "resnet18_no_swir": "ResNet No SWIR",
+    "resnet18_rgb_noise": "ResNet RGB+Noise"
 }
 
 df["Label"] = df["Experiment"].map(LABELS)
+if df["Label"].isna().any():
+    raise ValueError("Unknown experiment in comparison CSV")
 
 sns.set_theme(style="whitegrid")
 
@@ -50,7 +55,7 @@ def save_plot(filename):
 
 # 1. Overall accuracy comparison
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=(16, 7))
 
 ax = sns.barplot(
     data=df,
@@ -73,7 +78,7 @@ save_plot("accuracy_comparison.png")
 
 # 2. Macro F1 comparison
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=(16, 7))
 
 ax = sns.barplot(
     data=df,
@@ -96,40 +101,32 @@ save_plot("macro_f1_comparison.png")
 
 # 3. Spectral band ablation
 
-resnet = df[
-    df["Architecture"] == "resnet18"
-].sort_values("Channels")
+resnet = df[df["Architecture"] == "resnet18"].copy()
+resnet["Configuration"] = resnet["Label"].str.replace("ResNet ", "", regex=False)
 
-plt.figure(figsize=(10, 6))
-
-plt.plot(
-    resnet["Channels"],
-    resnet["Test Accuracy (%)"],
-    marker="o",
-    linewidth=2,
-    label="Accuracy"
-)
-
-plt.plot(
-    resnet["Channels"],
-    resnet["Test Macro F1"] * 100,
-    marker="s",
-    linewidth=2,
-    label="Macro F1"
-)
-
-plt.xticks([3, 4, 6, 10, 13])
-plt.xlabel("Number of Spectral Bands")
-plt.ylabel("Performance (%)")
-plt.title("ResNet18 Spectral Band Ablation")
-plt.legend()
+plt.figure(figsize=(14, 6))
+ax = plt.gca()
+x = list(range(len(resnet)))
+width = 0.36
+accuracy = ax.bar([i - width / 2 for i in x],
+                  resnet["Test Accuracy (%)"], width, label="Accuracy")
+f1 = ax.bar([i + width / 2 for i in x],
+            resnet["Test Macro F1"] * 100, width, label="Macro F1")
+ax.bar_label(accuracy, fmt="%.2f", padding=3, fontsize=8)
+ax.bar_label(f1, fmt="%.2f", padding=3, fontsize=8)
+ax.set_xticks(x, resnet["Configuration"], rotation=25, ha="right")
+ax.set_ylim(0, 108)
+ax.set_xlabel("Input configuration")
+ax.set_ylabel("Performance (%)")
+ax.set_title("ResNet18 Spectral Ablations and Noise Control")
+ax.legend()
 
 save_plot("spectral_ablation.png")
 
 
 # 4. Incorrect predictions
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=(16, 7))
 
 ax = sns.barplot(
     data=df,
@@ -170,7 +167,7 @@ save_plot("accuracy_vs_parameters.png")
 
 # 6. Inference time comparison
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=(16, 7))
 
 ax = sns.barplot(
     data=df,
@@ -192,7 +189,7 @@ save_plot("inference_comparison.png")
 
 # 7. Training time comparison
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=(16, 7))
 
 ax = sns.barplot(
     data=df,
@@ -216,7 +213,9 @@ save_plot("training_time_comparison.png")
 
 class_scores = {}
 
-for experiment, label in LABELS.items():
+for experiment in df["Experiment"]:
+
+    label = LABELS[experiment]
 
     report = pd.read_csv(
         ROOT / "results"
@@ -242,7 +241,7 @@ heatmap_df.to_csv(
     OUTPUT / "classwise_f1_comparison.csv"
 )
 
-plt.figure(figsize=(14, 8))
+plt.figure(figsize=(18, 8))
 
 sns.heatmap(
     heatmap_df * 100,
