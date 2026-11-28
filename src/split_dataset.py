@@ -92,6 +92,7 @@ with open(SPLIT_PATH / "class_mapping.json", "w") as f:
     json.dump(class_to_idx, f, indent=4)
 
 print("--- Dataset Split ---")
+print("Random seed:", SEED)
 print("Total images:", len(df))
 print("Training:", len(train_df))
 print("Validation:", len(val_df))

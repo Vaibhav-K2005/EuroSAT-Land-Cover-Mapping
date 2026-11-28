@@ -288,6 +288,7 @@ def main():
     args = parser.parse_args()
 
     set_seed(args.seed)
+    print("Random seed:", args.seed, flush=True)
 
     device = torch.device(
         "cuda" if torch.cuda.is_available()

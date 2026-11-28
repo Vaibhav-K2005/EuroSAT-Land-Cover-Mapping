@@ -9,6 +9,7 @@ from datetime import datetime
 ROOT = Path(__file__).resolve().parents[1]
 
 EXPERIMENTS = [
+    ("baseline_cnn", "all"),
     ("baseline_cnn", "rgb"),
     ("resnet18", "all"),
     ("resnet18", "rgb"),
@@ -19,6 +20,7 @@ EXPERIMENTS = [
 
 EPOCHS = 30
 BATCH_SIZE = 64
+SEED = 42
 
 
 def main():
@@ -29,6 +31,7 @@ def main():
     print("Total experiments:", len(EXPERIMENTS))
     print("Epochs per experiment:", EPOCHS)
     print("Batch size:", BATCH_SIZE)
+    print("Random seed:", SEED)
 
     for index, (architecture, bands) in enumerate(
         EXPERIMENTS, start=1
@@ -69,6 +72,7 @@ def main():
             "--bands", bands,
             "--epochs", str(EPOCHS),
             "--batch-size", str(BATCH_SIZE),
+            "--seed", str(SEED),
             "--run-name", run_name
         ]
 
