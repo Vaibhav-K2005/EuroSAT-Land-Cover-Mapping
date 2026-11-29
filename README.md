@@ -10,6 +10,14 @@ Computer Vision Open Challenge — P56 | Thapar Institute of Engineering & Techn
 
 This project investigates how visible, near-infrared (NIR) and shortwave-infrared (SWIR) information affects land-cover classification. A lightweight CNN and a modified ResNet18 are trained on EuroSAT multispectral patches. The trained ResNet models are subsequently applied to a Sentinel-2 scene over Ludhiana to explore geographical transfer and spatial prediction consistency.
 
+## Research Documentation
+
+- [Research Report (PDF)](docs/Report.pdf)
+- [Project Presentation (PPTX)](docs/Presentation.pptx)
+- [LaTeX Source](docs/latex/)
+
+The research report presents the experimental methodology, spectral-band ablation studies, statistical analysis, hypothesis assessment, and geographical land-cover mapping results.
+
 ### Objectives
 
 - Compare RGB and multispectral land-cover classification.
@@ -202,15 +210,21 @@ All five models agree on 38.53% of common valid cells, while at least three agre
 
 ```text
 EuroSAT-Land-Cover-Mapping/
-├── src/                    # Preparation, models, training, evaluation, mapping
+├── src/                    # Training, evaluation and mapping
 ├── dataset/
 │   ├── splits/             # Fixed split manifests and class mapping
 │   ├── normalization/      # Training channel statistics
 │   ├── EuroSAT_MS/          # Local dataset (not committed)
-│   └── sentinel2/           # Local raw and processed imagery
+│   └── sentinel2/           # Local satellite imagery (not committed)
+├── docs/
+│   ├── Report.pdf
+│   ├── Presentation.pptx
+│   └── latex/              # LaTeX report source
 ├── models/                 # Local checkpoints (not committed)
-├── results/                # Metrics, figures and prediction outputs
-├── run_all.sh               # Benchmark reproduction
+├── results/                # Metrics, figures and predictions
+├── .gitattributes
+├── .gitignore
+├── run_all.sh
 ├── check_setup.py
 ├── requirements.txt
 └── README.md
@@ -242,7 +256,7 @@ Download the multispectral TIFF version of EuroSAT separately and arrange the te
 
 ## Trained project checkpoints
 
-The ten trained model checkpoints are intended for distribution through
+The ten trained model checkpoints are available through
 [GitHub Releases v1.0.0](https://github.com/Vaibhav-K2005/EuroSAT-Land-Cover-Mapping/releases/tag/v1.0.0).
 
 The combined exported size is 344.97 MiB. Verify that all ten assets are present in the release before downloading.
@@ -338,7 +352,7 @@ The complete eleven-stage reproduction pipeline was successfully executed from a
 
 Execution logs and reproduced benchmark results are available in `results/reproduction/`.
 
-Same-machine fresh-clone reproduction has been verified. Independent second-machine verification remains pending.
+Fresh-clone reproduction has been verified in a separately installed Python environment on the original machine.
 
 ## Reproducing experiments
 
@@ -423,7 +437,7 @@ The original research gates were only partially completed. The original hypothes
 - EuroSAT-to-Ludhiana transfer is qualitative and subject to geographical, seasonal and sensor-processing domain shift.
 - Softmax confidence is not calibrated geographical accuracy.
 - Overlapping patch inference improves output sampling density, not verified spatial accuracy.
-- Future work includes labelled regional validation, geographically independent splits, repeated training, calibration and an interactive frontend.
+- Future work includes multi-seed experimentation, geographically independent evaluation, labelled regional validation and confidence calibration.
 
 ## References
 

@@ -1,0 +1,26 @@
+\section{Discussion and Protocol Deviations}
+\subsection{Assessment of predeclared hypotheses}
+The proposal defined resolution as a difference exceeding twice the seed standard deviation with a paired interval excluding zero. Because each arm has only one training seed, no hypothesis is declared resolved under that combined rule. Table~\ref{tab:hyp} retains the original thresholds rather than redefining success after observing results.
+\begin{table}[h]
+\centering\small
+\caption{Proposal hypotheses: observed outcomes and limitations. All differences are pp. V denotes AnnualCrop, PermanentCrop, Pasture and HerbaceousVegetation.}
+\label{tab:hyp}
+\begin{tabular}{@{}p{.08\columnwidth}p{.84\columnwidth}@{}}\toprule
+H1 & B--A = +0.7217, within [0,2]; seed criterion unavailable. Unresolved.\\\midrule
+H2 & Top-three share 56.63\% meets 50\%; largest V gain 1.6991 falls short of 2; RGB seed-null unavailable. Observed criterion not supported.\\\midrule
+H3 & C--B mean change in V is $-0.7392$ vs $-0.2741$ elsewhere; contrast $-0.4651$ falls short of $-1$. Observed criterion not supported.\\\midrule
+H4 & D--B = +0.0878, magnitude below 1 and below C--B ($-0.4601$). Numerical criterion met; unresolved.\\\midrule
+H5 & E--B = +0.1253; twice-seed-SD criterion unavailable. Unresolved.\\\midrule
+H6 & G--A = $-0.2783$; twice-seed-SD criterion unavailable. Unresolved.\\\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Changes from the proposal}
+The planned 70/10/20 split was replaced by 70/15/15, and three seeds (0,1,2) by one seed (42), prioritizing experimental breadth within available computational resources. Core arms A--E and G were implemented; the optional full red-edge/NIR addition arm was omitted in favor of progressive NIR and SWIR additions. Evaluation noise was fixed per sample rather than resampled on every access. The majority and random-forest floors and paired intervals were completed. The pretrained 80/20 benchmark gate, multi-seed variance, RGB learning-rate sensitivity, label permutation, channel-swap, small-batch overfit and synthetic metric checks were not established as completed. Gate 0 was marked passed in the proposal, but its full evidence is not independently verified here. Gate 1 is partial (floors and split completed); Gate 2 is partial (A, B and G completed with one seed, published-score gate absent); Gate 3 is partial (C--E and paired intervals completed, seed variance absent); Gate 4 is partial (error analysis, mapping and benchmark reproduction completed, independent-machine and full mapping reproduction unverified). The added CNN, permutation analysis, detailed failure analysis and overlapping geographical inference extend the implemented scope. The local reference-map check was omitted. These deviations constrain the conclusions; no supervisor approval is asserted here.
+\subsection{Reproducibility and computational cost}
+Experiments ran on Windows 11 with an Intel Core Ultra 7 155H, 16 GB RAM and RTX 4060 Laptop GPU (8 GB), Python 3.10.11, PyTorch 2.6.0+cu124 and torchvision 0.21.0. Original summed epoch time was 263.21 minutes across ten neural runs, excluding separate preparation and evaluation. Batched FP32 forward times ranged from 0.3213 to 0.8631 ms/image; these exclude preprocessing and transfer and are not end-to-end latency.
+
+On 29 November 2026 (IST), the eleven-stage \texttt{bash run\_all.sh} benchmark pipeline completed from a fresh GitHub clone with an independently installed environment on the original laptop in 14,793 s (4 h 6 min 33 s). All ten reported test accuracies and macro-F1 scores matched the original table exactly, and all thirteen reported mean permutation F1 drops matched to six decimals. This verifies same-machine benchmark reproduction, not bitwise checkpoint identity, independent-machine reproduction or raw-scene mapping reproduction. The latter two were not verified by this run. Logs and the reproduced comparison are recorded under \texttt{results/reproduction/}.
+\subsection{Limitations and conclusion}
+Random patch splits can contain spatially related samples; iid patch-bootstrap intervals may therefore misstate uncertainty. Intervals are exploratory, unadjusted for multiple comparisons and exclude training variability. No test-set winner is claimed to be a validated deployment choice. The EuroSAT-to-Punjab transfer faces geographical, seasonal and radiometric shift, absent cloud verification and mismatched class semantics. Future work should prioritize independent geographical splits, repeated seeds, the outstanding controls and labelled regional validation before any operational mapping claim.
+
+The results show that spectral inputs can improve observed EuroSAT classification and alter class-specific errors. The full-band versus RGB contrast is positive for the fitted models, and the noise control is consistent with a contribution from real spectral information. The original stronger resolution criteria remain unmet. The qualitative maps illustrate both the feasibility of transfer and its uncertainty, rather than proving local accuracy.

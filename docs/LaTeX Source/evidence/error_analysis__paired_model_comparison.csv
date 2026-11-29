@@ -1,0 +1,5 @@
+model,both_correct,rgb_wrong_multispectral_correct,rgb_correct_multispectral_wrong,both_wrong,net_corrected_predictions
+ResNet RGB+NIR,3915,54,51,30,3
+ResNet RGB+NIR+SWIR,3929,60,37,24,23
+ResNet Surface,3941,58,25,26,33
+ResNet All,3931,63,35,21,28

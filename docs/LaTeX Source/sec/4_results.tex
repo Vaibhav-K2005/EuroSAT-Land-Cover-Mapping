@@ -1,0 +1,65 @@
+\section{Results and Analysis}
+\begin{table*}[t]
+\centering\small
+\caption{Held-out EuroSAT results on the shared 4,050-patch test split. F1 scores are percentages. Bold denotes the highest observed value, not a statistically established winner.}
+\label{tab:results}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+Model & Input & Channels & Accuracy (\%) & Macro-F1 & Weighted F1 & Errors & Parameters\\\midrule
+Majority & -- & -- & 11.1111 & 2.0000 & 2.2222 & 3600 & --\\
+Random forest & Band means & 13 & 82.9383 & 81.9401 & 82.4138 & 691 & --\\
+CNN & RGB & 3 & 95.7778 & 95.6901 & 95.7605 & 171 & 423,082\\
+CNN & All & 13 & 98.4198 & 98.3736 & 98.4198 & 64 & 425,962\\
+ResNet18 & RGB (A) & 3 & 97.9259 & 97.8646 & 97.9242 & 84 & 11,173,962\\
+ResNet18 & RGB+NIR & 4 & 98.0000 & 97.9421 & 98.0021 & 81 & 11,174,538\\
+ResNet18 & RGB+NIR+SWIR & 6 & 98.4938 & 98.4372 & 98.4952 & 61 & 11,175,690\\
+ResNet18 & All (B) & 13 & 98.6173 & 98.5863 & 98.6180 & 56 & 11,179,722\\
+ResNet18 & No RE/NIR (C) & 8 & 98.1728 & 98.1262 & 98.1734 & 74 & 11,176,842\\
+ResNet18 & No SWIR (D) & 11 & 98.7160 & 98.6741 & 98.7173 & 52 & 11,178,570\\
+ResNet18 & Surface (E) & 10 & \textbf{98.7407} & \textbf{98.7116} & \textbf{98.7418} & 51 & 11,177,994\\
+ResNet18 & RGB+Noise (G) & 13 & 97.6790 & 97.5863 & 97.6767 & 94 & 11,179,722\\\bottomrule
+\end{tabular}
+\end{table*}
+\subsection{Benchmark and spectral ablation}
+Table~\ref{tab:results} shows that every neural configuration exceeds both non-neural controls. Multispectral inputs reduce CNN errors from 171 to 64 (62.57\% relative reduction). The 13-band CNN has approximately 26 times fewer parameters than the full ResNet18 and attains 98.42\% accuracy, suggesting a useful compact baseline. The surface-sensitive ResNet has the highest observed accuracy, with 3,999 correct predictions, but its advantage over the full model is small.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/bootstrap.pdf}
+\caption{Paired macro-F1 differences in percentage points. Bars are unadjusted percentile 95\% patch-bootstrap intervals, conditional on one fitted model per arm.}
+\label{fig:boot}
+\end{figure}
+Figure~\ref{fig:boot} shows a positive full-band versus RGB interval and a negative red-edge/NIR removal interval. Adding SWIR to RGB+NIR yields +0.4951 pp [0.0341, 0.9436], while removing SWIR from all bands yields +0.0878 pp with an interval spanning zero. These are different conditioning sets and need not produce symmetric effects. Neither the atmospheric-removal nor noise-versus-RGB interval establishes equivalence. B makes 56 errors versus G's 94 at identical parameter counts, consistent with useful spectral information; a direct paired B--G interval was not computed.
+
+\subsection{Class-level effects and failures}
+\begin{table}[h]
+\centering\small
+\caption{Per-class test F1 (\%) for RGB (A) and all bands (B), with change in pp.}
+\label{tab:classgain}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Class & A & B & $\Delta$\\\midrule
+AnnualCrop & 96.36 & 97.35 & +0.98\\
+Forest & 99.01 & 99.45 & +0.44\\
+HerbaceousVegetation & 96.90 & 98.21 & +1.32\\
+Highway & 98.14 & 98.53 & +0.38\\
+Industrial & 98.40 & 98.54 & +0.14\\
+Pasture & 96.47 & 98.17 & +1.70\\
+PermanentCrop & 96.09 & 96.94 & +0.85\\
+Residential & 99.11 & 99.33 & +0.23\\
+River & 98.40 & 99.47 & +1.07\\
+SeaLake & 99.78 & 99.89 & +0.11\\
+\bottomrule
+\end{tabular}
+\end{table}
+The top three classes account for 56.63\% of positive F1 gains (Table~\ref{tab:classgain}); one of them is River, not vegetation. The largest vegetation gain is below the proposal's 2 pp threshold. Relative to RGB, the full-band model corrects 63 errors but introduces 35 new ones, for a net reduction of 28. The six-band and surface-sensitive models correct 60 and 58 errors while introducing 37 and 25, respectively. Nine test patches are misclassified by all five original ResNet configurations. The detailed paired error analysis covers these five, not the three additional arms.
+
+AnnualCrop and PermanentCrop are confused in both directions (five errors each for B); HerbaceousVegetation to PermanentCrop and Pasture to AnnualCrop each account for four errors. The full model makes 20 errors with softmax confidence at least 0.9, showing that high confidence is not a guarantee of correctness. These confusions are consistent with overlapping visual and spectral characteristics, but the causal source of each error is not established.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/importance.pdf}
+\caption{Validation macro-F1 decrease after shuffling each band of the full-band model. Error bars show standard deviation across five permutations, not training-seed uncertainty.}
+\label{fig:importance}
+\end{figure}
+\begin{figure}[t]
+\centering\includegraphics[width=.70\columnwidth]{figures/failures.png}
+\caption{Saved examples of full-band ResNet18 test errors; RGB display is for visualization only.}
+\end{figure}
+\subsection{Spectral reliance}
+The unperturbed validation macro-F1 is 0.984335. Figure~\ref{fig:importance} ranks B02 (blue), B12 (SWIR2) and B08 (NIR) highest, with mean drops of 0.517912, 0.509675 and 0.456211. B10 (cirrus) has the smallest drop (0.027626). Large permutation drops coexist with modest retraining effects because the trained model encounters disrupted spectral combinations, whereas retraining permits adaptation to the remaining channels. The rankings do not imply causal importance or that the highest-ranked bands alone form an optimal subset.
