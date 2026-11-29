@@ -324,8 +324,21 @@ The script supports Windows virtual environments through WSL
 and native Linux Python environments.
 
 Run in a fresh clone to avoid overwriting existing checkpoints.
-Fixed seeds do not guarantee bitwise-identical CUDA results.
-Full second-machine reproduction verification is pending.
+
+### Reproduction verification
+
+The complete eleven-stage reproduction pipeline was successfully executed from a fresh GitHub clone using an independently installed Python environment on the original HP Omen Transcend 14 (RTX 4060 Laptop GPU).
+
+- Verification date: 29 November 2026.
+- Total runtime: 14,793 seconds (4 hours, 6 minutes, 33 seconds).
+- All ten models were retrained from scratch.
+- All ten models reproduced the original test accuracy and macro F1 with zero numerical difference.
+- All thirteen spectral permutation importance scores matched the original results to six decimal places.
+- All eleven pipeline stages completed successfully.
+
+Execution logs and reproduced benchmark results are available in `results/reproduction/`.
+
+Same-machine fresh-clone reproduction has been verified. Independent second-machine verification remains pending.
 
 ## Reproducing experiments
 
