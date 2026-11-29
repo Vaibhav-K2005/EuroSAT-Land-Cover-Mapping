@@ -92,7 +92,7 @@ Training uses cross-entropy loss, AdamW (initial learning rate 0.001, weight dec
 | ResNet18 No SWIR | 11 | 98.7160 | 0.986741 | 0.987173 | 11,178,570 | 0.7890 | 30 |
 | ResNet18 RGB+Noise | 13 | 97.6790 | 0.975863 | 0.976767 | 11,179,722 | 0.7944 | 30 |
 
-Inference measurements are batched FP32 forward-pass times on an RTX 4060 Laptop GPU, excluding preprocessing and data transfer. They are not end-to-end single-image latency measurements.
+Inference measurements are batched FP32 forward-pass times on an RTX 4060 Laptop GPU, excluding preprocessing and data transfer. They are not end-to-end single-image latency measurements. Treat them as indicative only: warm-up uses single-image batches, and the 3-channel CNN (evaluated first) is slower than the 13-channel CNN in both the original and reproduced runs, which points to a measurement-order effect, not a real cost difference.
 
 ![Accuracy comparison](results/comparison/accuracy_comparison.png)
 
@@ -116,7 +116,7 @@ The 10-band model achieved the highest observed test accuracy, with 3,999 correc
 - Batch size: 64
 - Maximum epochs: 30
 
-| Experiment | Training epoch time (min) |
+| Experiment | Training time (min, summed over epochs) |
 |---|---:|
 | CNN RGB | 19.50 |
 | CNN All | 20.28 |
@@ -130,7 +130,7 @@ The 10-band model achieved the highest observed test accuracy, with 3,999 correc
 | ResNet18 RGB+Noise | 35.09 |
 | Total | 263.21 |
 
-Total measured epoch time was approximately 4.39 hours,
+Total training time was approximately 4.39 hours,
 excluding dataset preparation and separate evaluation.
 
 Source: results/comparison/experiment_comparison.csv
@@ -162,6 +162,24 @@ The largest RGB-to-All class gains were Pasture (+1.6991 pp), HerbaceousVegetati
 
 These intervals quantify test-patch sampling uncertainty for fixed trained models, not variability across training seeds. Spatial dependence may affect coverage; intervals are not adjusted for multiple comparisons. Analysis was implemented after initial test results were inspected. No equivalence or multi-seed significance is established.
 
+### Validation-split consistency check
+
+Each arm was trained once, so as an internal check the same contrasts are recomputed on the validation split. Validation also guided checkpoint selection, so it is not a fully independent replicate.
+
+| Contrast | Validation Δ macro F1 (pp) | Test Δ macro F1 (pp) | Same sign |
+|---|---:|---:|:---:|
+| All − RGB | +0.7706 | +0.7217 | yes |
+| No RE/NIR − All | −0.5570 | −0.4601 | yes |
+| RGB+NIR+SWIR − RGB+NIR | +1.6210 | +0.4951 | yes |
+| Surface − All | +0.0223 | +0.1253 | yes |
+| No SWIR − All | −0.0213 | +0.0878 | no |
+| RGB+NIR − RGB | −0.7301 | +0.0775 | no |
+| RGB+Noise − RGB | +0.2093 | −0.2783 | no |
+
+The full-band gain, the red-edge/NIR removal loss and the SWIR addition gain hold on both splits. The NIR-only addition and the noise control reverse sign, so the noise arm is not shown to harm performance. The full-band model beats the noise arm on both splits (validation 0.9841 vs 0.9784). Differences of 0.3–0.7 pp between splits of one fitted model mean smaller contrasts should not be interpreted without repeated training.
+
+Source: `results/reproduction/reproduced_comparison.csv`.
+
 ## Band importance
 
 Permutation analysis on the validation split uses the full 13-band ResNet18. Each band is independently shuffled across images, preserving its internal spatial structure while disrupting correspondence with other channels. Five repetitions per band give 65 perturbation evaluations.
@@ -175,7 +193,7 @@ Permutation analysis on the validation split uses the full 13-band ResNet18. Eac
 
 ![Permutation band importance](results/band_importance/band_importance.png)
 
-These values measure reliance of one trained model under artificial perturbations, not the causal value of a band or the expected effect of retraining without it.
+These values measure reliance of one trained model under artificial perturbations, not the causal value of a band or the expected effect of retraining without it. They do show that disturbing a single band roughly halves validation macro F1, so the full-band model depends strongly on exact cross-band values. That sensitivity is relevant to transfer to imagery with different radiometry (see Ludhiana below).
 
 ## Error analysis
 
@@ -196,6 +214,8 @@ The detailed paired failure analysis covers the original five ResNet configurati
 
 A Sentinel-2 Level-1C scene dated 18 October 2026 covers approximately 22.38 × 18.71 km of Ludhiana and surrounding agricultural areas, including the Sutlej river. The aligned 13-band raster is 2226 × 1871 pixels in UTM zone 43N (EPSG:32643), with approximately 10 m pixel spacing. Reflectance values are scaled by 10,000 to approximate the EuroSAT input scale before training-statistic normalization.
 
+**Preprocessing details.** Each band was exported as a separate reflectance GeoTIFF already resampled to a common 10 m grid by the export service. `preprocess_sentinel2.py` checks that all 13 grids are identical and performs no further resampling. Bands are stacked in the EuroSAT channel order (B01–B12, then B8A). A pixel is invalid if any band is non-finite or masked by the export's data mask, or if all bands are zero (scene edges). Two settings were chosen by the export service and are not verified here: the resampling method for the 20 m and 60 m bands, and whether the radiometric offset introduced with Sentinel-2 processing baseline 04.00 (2022) was removed. EuroSAT predates that baseline, so an unremoved offset would shift every band relative to the training distribution.
+
 The original five ResNet configurations are applied using 64 × 64 patches. Non-overlapping inference produces 924 valid patch predictions. Overlapping inference uses stride 16 and probability averaging, producing 15,780 classified output cells per model at approximately 160 m spacing. The underlying classification context remains approximately 640 m; this is not pixel-level segmentation.
 
 ![Ludhiana land-cover map](results/sentinel2/resnet18_rgb_nir_swir_stride16/land_cover_comparison.png)
@@ -204,7 +224,9 @@ The original five ResNet configurations are applied using 64 × 64 patches. Non-
 
 ![Spatial disagreement](results/sentinel2/overlap_comparison/spatial_disagreement_map.png)
 
-All five models agree on 38.53% of common valid cells, while at least three agree on 92.55%. These are agreement measures, not accuracy estimates. No labelled geographical ground truth or verified cloud mask is available. Predicted class proportions should not be interpreted as measured crop acreage.
+The single-model map shown first uses the six-band model because it had the highest validation macro F1 of all ten configurations (0.9853); the test-set leader was not used, to avoid selecting on test results.
+
+All five models agree on 38.53% of common valid cells, while at least three agree on 92.55%. These are agreement measures, not accuracy estimates. No labelled geographical ground truth or verified cloud mask is available. Predicted class proportions should not be interpreted as measured crop acreage. Mean maximum softmax probability is lowest for the all-band model (0.6610) and highest for RGB (0.7700). This is consistent with the permutation result that the all-band model depends most on exact cross-band values, but lower confidence does not mean lower accuracy; labelled data is needed to tell these apart.
 
 ## Repository structure
 
@@ -425,7 +447,7 @@ The original research gates were only partially completed. The original hypothes
 |---|---|---|
 | H1: small aggregate spectral gain | +0.7217 pp, within 0–2 pp | Unresolved without seed variance |
 | H2: concentrated gains | Top three share 56.63%; largest vegetation gain 1.6991 pp, below 2 pp | Not supported by observed criteria; seed null unavailable |
-| H3: preferential vegetation loss after RE/NIR removal | Vegetation −0.7392 pp; other classes −0.2741 pp; difference −0.4651 pp, short of −1 pp | Not supported by observed criterion |
+| H3: preferential vegetation loss after RE/NIR removal | Vegetation −0.7392 pp; other classes −0.2741 pp; difference −0.4651 pp, short of −1 pp | Not supported by observed criterion (vegetation = AnnualCrop, PermanentCrop, Pasture, HerbaceousVegetation as in the proposal; including Forest weakens the difference to −0.2183 pp) |
 | H4: SWIR removal effect smaller than RE/NIR removal and below 1 pp | +0.0878 vs −0.4601 pp | Numerical criterion met; unresolved |
 | H5: atmospheric removal within seed variation | +0.1253 pp | Unresolved |
 | H6: noise control within RGB seed variation | −0.2783 pp | Unresolved |
