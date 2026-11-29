@@ -12,9 +12,9 @@ This project investigates how visible, near-infrared (NIR) and shortwave-infrare
 
 ## Research Documentation
 
-- [Research Report (PDF)](docs/Report.pdf)
-- [Project Presentation (PPTX)](docs/Presentation.pptx)
-- [LaTeX Source](docs/latex/)
+- [Research Report (PDF)](docs/Research%20Report.pdf)
+- [Project Presentation (PPTX)](docs/Project%20Presentation.pptx)
+- [LaTeX Source](docs/LaTeX%20Source/)
 
 The research report presents the experimental methodology, spectral-band ablation studies, statistical analysis, hypothesis assessment, and geographical land-cover mapping results.
 

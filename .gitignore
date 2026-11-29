@@ -69,3 +69,5 @@ results/*smoke*/
 *.log
 *.tmp
 *.bak
+
+REVIEW_BEFORE_SUBMISSION.md
